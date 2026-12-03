@@ -39,6 +39,17 @@ def admin_required(fn):
 MAX_MONEY = Decimal("999999.99")    # products.unitcost / unitprice are NUMERIC(8,2)
 MAX_TOTAL = Decimal("99999999.99")  # payments.amount and sales.totalamount are NUMERIC(10,2)
 MAX_QTY = 1000000                   # far below the INTEGER limit of ~2.1 billion
+PH_TZ = timezone(timedelta(hours=8))   # Philippine time, UTC+8, no daylight saving
+
+
+def ph_today():
+    """Today's date in the Philippines."""
+    return datetime.now(PH_TZ).date()
+
+
+def ph_day_start_utc(d):
+    """Midnight of Philippine date d, as a naive UTC datetime (how saledate is stored)."""
+    return datetime(d.year, d.month, d.day) - timedelta(hours=8)
 
 
 def money(value):
@@ -88,6 +99,13 @@ def customer_balance(customer_id):
 @app.template_filter("currency")
 def currency(value):
     return f"₱{money(value):,.2f}"
+
+@app.template_filter("phtime")
+def phtime(value):
+    """Convert a stored UTC datetime to Philippine time for display."""
+    if value is None:
+        return ""
+    return value.replace(tzinfo=timezone.utc).astimezone(PH_TZ)
 
 
 @app.cli.command("init-db")
@@ -318,9 +336,9 @@ def logout():
 @app.route("/dashboard")
 @login_required
 def dashboard():
-    today = date.today()
+    day_start = ph_day_start_utc(ph_today())
     today_total = db.session.query(func.coalesce(func.sum(Sale.totalamount), 0)).filter(
-        func.date(Sale.saledate) == today
+        Sale.saledate >= day_start, Sale.saledate < day_start + timedelta(days=1)
     ).scalar()
     products_count = Product.query.count()
     customers_count = Customer.query.count()
@@ -588,11 +606,11 @@ def inventory():
 @login_required
 def reports():
     period = request.args.get("period", "month")
-    today = date.today()
+    today = ph_today()
     if period == "today": start = today
     elif period == "year": start = date(today.year, 1, 1)
     else: period = "month"; start = date(today.year, today.month, 1)
-    sales_rows = Sale.query.filter(func.date(Sale.saledate) >= start).order_by(Sale.saledate.desc()).all()
+    sales_rows = Sale.query.filter(Sale.saledate >= ph_day_start_utc(start)).order_by(Sale.saledate.desc()).all()
     revenue = sum((money(s.totalamount) for s in sales_rows), Decimal("0.00"))
     cogs = sum((money(item.unitcost * item.quantity) for s in sales_rows for item in s.items), Decimal("0.00"))
     return render_template("reports.html", period=period, sales=sales_rows, revenue=revenue, cogs=cogs,
