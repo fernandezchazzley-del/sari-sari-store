@@ -1,6 +1,8 @@
-# Joyo Family Store — New Local DBMS Project
+# Design and Development of a Joyo Family Sari-Sari Store Database Management System
 
 A fresh Flask + PostgreSQL application based on the revised Joyo Family Store requirements. This folder is independent of the older project; it does not connect to or modify the old database by default.
+## 📄 Project Documentation
+Full Research Paper: [Click here to view](https://docs.google.com/document/d/1PL432hTPBe_X_fR_0AzrL9BAyxzszQlk8xmoili8Z6U/edit?usp=drivesdk
 
 ## Revised credit-account design
 
