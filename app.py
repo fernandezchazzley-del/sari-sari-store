@@ -1,6 +1,7 @@
+import click
 import os
 from decimal import Decimal, InvalidOperation
-from datetime import datetime, date, timedelta
+from datetime import datetime, date, timedelta, timezone
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, flash, abort
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
@@ -103,6 +104,189 @@ def init_db_command():
     else:
         print("Database tables checked. Existing admin account was not changed.")
 
+
+@app.cli.command("seed")
+@click.option("--reset", is_flag=True, help="Delete existing store data (keeps the admin account) and seed again.")
+def seed_command(reset):
+    """Fill the database with realistic sample data for the defense."""
+    db.create_all()
+    if reset:
+        for model in (Payment, SaleItem, Sale, InventoryTransaction, Product, Category, Customer):
+            db.session.query(model).delete()
+        db.session.query(User).filter(User.username != "admin").delete()
+        db.session.commit()
+    elif Product.query.count() or Sale.query.count():
+        print("The database already has data. Run: flask --app app seed --reset")
+        return
+
+    # ---- users (replace the names with the ones in your paper's Users table) ----
+    admin = User.query.filter_by(username="admin").first()
+    if not admin:
+        admin = User(fullname="Store Owner / Administrator", username="admin", role="Admin")
+        admin.set_password(os.getenv("INITIAL_ADMIN_PASSWORD", "ChangeMe123!"))
+        db.session.add(admin)
+    users = {"admin": admin}
+    for fullname, username in (("Maria Santos", "maria"), ("Jose Reyes", "jose")):
+        u = User.query.filter_by(username=username).first()
+        if not u:
+            u = User(fullname=fullname, username=username, role="Attendant")
+            u.set_password(os.getenv("SEED_PASSWORD", "Attendant123!"))
+            db.session.add(u)
+        users[username] = u
+
+    # ---- categories (the last one stays empty so it can be deleted in the demo) ----
+    cats = {}
+    for name in ("Beverages", "Canned Goods", "Noodles & Pasta", "Rice & Staples",
+                 "Snacks", "Toiletries & Household", "School Supplies"):
+        cats[name] = Category(categoryname=name)
+        db.session.add(cats[name])
+
+    # ---- customers ----
+    custs = {
+        "nena": Customer(customername="Aling Nena", contactno="09171234567", address="Purok 3, Barangay Carmen"),
+        "tonyo": Customer(customername="Mang Tonyo", contactno="09281234567", address="Purok 5, Barangay Carmen"),
+        "ben": Customer(customername="Ben Cruz", contactno="09391234567", address="Purok 1, Barangay Carmen"),
+    }
+    db.session.add_all(custs.values())
+    db.session.flush()   # assigns category and customer ids before they are used below
+
+    # ---- products: key, name, category, cost, price, FINAL stock, reorder level ----
+    P = [
+        ("coke", "Coca-Cola 1.5L", "Beverages", "62", "75", 4, 10),                     # low
+        ("water", "Bottled Water 500ml", "Beverages", "8", "12", 60, 20),
+        ("coffee", "Instant Coffee Sachet", "Beverages", "2.50", "4", 15, 30),          # low
+        ("sardines", "Sardines 155g", "Canned Goods", "21", "27", 0, 12),               # zero stock
+        ("beef", "Corned Beef 150g", "Canned Goods", "38", "48", 5, 10),                # low
+        ("noodles", "Instant Noodles Pack", "Noodles & Pasta", "9", "13", 80, 30),
+        ("rice", "Rice 1kg", "Rice & Staples", "48", "56", 40, 25),
+        ("oil", "Cooking Oil 1L", "Rice & Staples", "95", "110", 9, 10),                # low
+        ("chips", "Potato Chips 60g", "Snacks", "14", "20", 35, 15),
+        ("soap", "Bath Soap", "Toiletries & Household", "22", "30", 25, 10),
+        ("detergent", "Laundry Powder Sachet", "Toiletries & Household", "8", "11", 50, 20),
+    ]
+    prod, final = {}, {}
+    for key, name, cat, cost, price, stock, reorder in P:
+        prod[key] = Product(productname=name, categoryid=cats[cat].categoryid, unitcost=Decimal(cost),
+                            unitprice=Decimal(price), stock=0, reorderlevel=reorder)
+        final[key] = stock
+        db.session.add(prod[key])
+    db.session.flush()   # assigns the ids
+
+    # ---- activity: (days ago, ...) ----
+    DELIVERIES = [   # Stock In
+        (100, "maria", {"coke": 6, "water": 24, "coffee": 12, "sardines": 6, "beef": 6, "noodles": 48,
+                        "rice": 24, "oil": 6, "chips": 24, "soap": 12, "detergent": 24}),
+        (85, "jose", {"water": 24, "noodles": 24, "rice": 12}),
+    ]
+    ADJUSTMENTS = [  # (days ago, product, change, remark)
+        (20, "water", -2, "Damaged bottles"),
+        (15, "chips", -3, "Expired"),
+        (10, "noodles", -2, "Damaged packs"),
+    ]
+    SALES = [        # (days ago, user, payment type, customer, [(product, qty), ...])
+        (75, "maria", "Cash", None, [("noodles", 6), ("chips", 3), ("water", 4)]),
+        (62, "jose", "Credit", "nena", [("rice", 5), ("oil", 1), ("sardines", 4)]),
+        (50, "maria", "Cash", None, [("coke", 2), ("chips", 2)]),
+        (40, "jose", "Credit", "tonyo", [("rice", 3), ("noodles", 6), ("soap", 2)]),
+        (33, "maria", "Cash", None, [("water", 6), ("coffee", 10), ("detergent", 4)]),
+        (25, "jose", "Credit", "nena", [("beef", 3), ("sardines", 4), ("noodles", 8)]),
+        (18, "maria", "Cash", None, [("coke", 3), ("chips", 4), ("soap", 2)]),
+        (12, "jose", "Credit", "tonyo", [("oil", 2), ("rice", 4), ("beef", 2)]),
+        (6, "maria", "Cash", "ben", [("noodles", 10), ("water", 6), ("sardines", 4)]),
+        (2, "jose", "Credit", "nena", [("coke", 2), ("oil", 1), ("coffee", 12)]),
+        (1, "maria", "Cash", None, [("chips", 5), ("detergent", 6), ("rice", 3)]),
+        (0, "jose", "Cash", "ben", [("water", 8), ("soap", 3), ("coke", 1)]),
+        (0, "maria", "Credit", "nena", [("noodles", 6), ("rice", 2), ("beef", 2)]),
+    ]
+    PAYMENTS = [     # (days ago, user, customer, "half" | "all" | fixed amount)
+        (30, "maria", "nena", "half"),
+        (30, "maria", "tonyo", "all"),
+        (8, "jose", "tonyo", "all"),
+        (5, "jose", "nena", "150"),
+    ]
+
+    # opening stock is worked out so that the stock ends at the FINAL values above
+    sold = {k: 0 for k in prod}
+    for _, _, _, _, items in SALES:
+        for k, q in items:
+            sold[k] += q
+    received = {k: 0 for k in prod}
+    for _, _, d in DELIVERIES:
+        for k, q in d.items():
+            received[k] += q
+    adjusted = {k: 0 for k in prod}
+    for _, k, q, _ in ADJUSTMENTS:
+        adjusted[k] += q
+
+    events = []
+    for k in prod:
+        opening = final[k] + sold[k] - received[k] - adjusted[k]
+        if opening < 0:
+            raise click.ClickException(f"Seed data problem: opening stock for {k} would be negative.")
+        if opening:
+            events.append((120, "stockin", ("admin", k, opening, "Opening stock")))
+    for d, user, items in DELIVERIES:
+        for k, q in items.items():
+            events.append((d, "stockin", (user, k, q, "Supplier delivery")))
+    for d, k, q, remark in ADJUSTMENTS:
+        events.append((d, "adjust", (k, q, remark)))
+    for d, user, ptype, cust, items in SALES:
+        events.append((d, "sale", (user, ptype, cust, items)))
+    for d, user, cust, mode in PAYMENTS:
+        events.append((d, "pay", (user, cust, mode)))
+    events.sort(key=lambda e: -e[0])   # oldest first; same-day events keep their order
+
+    now = datetime.utcnow()
+    credit, paid = {}, {}
+    for i, (d, kind, data) in enumerate(events):
+        when = now - timedelta(days=d, minutes=len(events) - i)
+        if kind == "stockin":
+            user, k, q, remark = data
+            prod[k].stock += q
+            db.session.add(InventoryTransaction(productid=prod[k].productid, userid=users[user].userid,
+                transactiontype="Stock In", quantitychange=q, transactiondate=when, remarks=remark))
+        elif kind == "adjust":
+            k, q, remark = data
+            prod[k].stock += q
+            db.session.add(InventoryTransaction(productid=prod[k].productid, userid=admin.userid,
+                transactiontype="Adjustment", quantitychange=q, transactiondate=when, remarks=remark))
+        elif kind == "sale":
+            user, ptype, cust, items = data
+            total = Decimal("0.00")
+            for k, q in items:
+                if prod[k].stock < q:
+                    raise click.ClickException(f"Seed data problem: not enough {k} stock for a sale.")
+                total += money(prod[k].unitprice * q)
+            cid = custs[cust].customerid if cust else None
+            sale = Sale(saledate=when, paymenttype=ptype, totalamount=total, customerid=cid,
+                        userid=users[user].userid)
+            db.session.add(sale)
+            db.session.flush()
+            for k, q in items:
+                prod[k].stock -= q
+                db.session.add(SaleItem(saleid=sale.saleid, productid=prod[k].productid, quantity=q,
+                                        unitprice=prod[k].unitprice, unitcost=prod[k].unitcost))
+                db.session.add(InventoryTransaction(productid=prod[k].productid, userid=users[user].userid,
+                    transactiontype="Sale", quantitychange=-q, transactiondate=when, remarks=f"Sale #{sale.saleid}"))
+            if ptype == "Credit":
+                credit[cust] = credit.get(cust, Decimal("0.00")) + total
+        elif kind == "pay":
+            user, cust, mode = data
+            balance = credit.get(cust, Decimal("0.00")) - paid.get(cust, Decimal("0.00"))
+            amount = balance if mode == "all" else (balance / 2).quantize(Decimal("0.01")) if mode == "half" else Decimal(mode)
+            if amount <= 0 or amount > balance:
+                raise click.ClickException(f"Seed data problem: payment for {cust} exceeds the balance.")
+            db.session.add(Payment(customerid=custs[cust].customerid, paymentdate=when, amount=amount,
+                                   userid=users[user].userid))
+            paid[cust] = paid.get(cust, Decimal("0.00")) + amount
+
+    for k in prod:
+        if prod[k].stock != final[k]:
+            raise click.ClickException(f"Seed data problem: {k} ended with stock {prod[k].stock}, expected {final[k]}.")
+    db.session.commit()
+    print(f"Seeded {len(P)} products, {len(cats)} categories, {len(custs)} customers, "
+          f"{len(SALES)} sales and {len(PAYMENTS)} payments.")
+    print("Attendant logins: maria / jose, password Attendant123! (set SEED_PASSWORD in .env to change it).")
 
 @app.route("/")
 def index():

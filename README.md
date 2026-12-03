@@ -90,3 +90,13 @@ For local serving using Waitress, double-click `run_windows.bat` after the virtu
 - Back up the new database from pgAdmin 4 regularly. This app does not perform automatic cloud backups.
 - `schema.sql` is provided as a reference. Prefer `flask --app app init-db` for creating tables in the new empty database.
 - The ZIP includes code and setup instructions, not your existing store records or PostgreSQL password.
+
+## Sample data (for demos and the defense)
+
+After `flask --app app init-db`, run:
+
+    flask --app app seed
+
+This fills the database with sample products, customers, sales, payments and inventory movements.
+To wipe the store data and seed again, run `flask --app app seed --reset` (the admin account is kept).
+Sample attendant logins: `maria` and `jose`, password `Attendant123!`.
