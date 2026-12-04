@@ -132,3 +132,38 @@ After `flask --app app init-db`, run:
 This fills the database with sample products, customers, sales, payments and inventory movements.
 To wipe the store data and seed again, run `flask --app app seed --reset` (the admin account is kept).
 Sample attendant logins: `maria` and `jose`, password `Attendant123!`.
+
+## Team
+
+### Code team
+| Full Name | Role | GitHub Username | Owns |
+|---|---|---|---|
+| Angelica Keith Canoy | Database Lead | @angelicakeithcanoy213-ux | PostgreSQL schema (`schema.sql`), `models.py`, sample data, inventory and balance queries |
+| Vincent Elago | Backend Lead | @virtualelago08-droid | Flask routes in `app.py`, sale and payment logic, authentication, business-rule checks, README, setup, repo upkeep |
+| Ashley Fernandez | Frontend Lead | @fraulein | `templates/` and `static/`: dashboard, sales and customer pages |
+
+### Document team
+| Full Name | Role | GitHub Username | Owns |
+|---|---|---|---|
+| Justine Melody Belarma | Paper Lead | @belarmajustine12 | Background, problem, objectives, scope, business rules, interview notes; answers comments on the paper |
+| Charlyn Caballero | Design Documenter | @critique26 | ERDs and data dictionary; works with the Database Lead |
+
+### Working agreements
+- All changes go through pull requests (see issue #12). Nobody reviews their own.
+- If the schema or a business rule changes, the paper and the code are updated in the same week.
+- Document team members do not commit code; their work shows in the paper's version history.
+
+## Design decisions
+
+- Attendants may record sales, add products, update inventory, change prices and record
+  customer payments, as stated in Table 2 of the paper (Users and Their Access Permissions).
+- Section 8.1 describes the Administrator's responsibilities. It does not forbid Attendants
+  from these actions. Table 2 defines the access permissions, so the system follows Table 2.
+- Only the Administrator can delete or reactivate products, manage categories, and manage
+  user accounts. These restrictions are enforced on the server with `@admin_required`.
+- Sales read the current price from the product record (BR-03) and store the price used in
+  `sale_items`, so past sales are not changed when a price is updated.
+- `products.is_active` was added after the paper's physical design (Table 5). Products with
+  sales or inventory history are deactivated instead of deleted, so past records stay valid.
+  Otherwise the schema matches Table 5.
+- Known limitation: the system does not record who last changed a product's price.
