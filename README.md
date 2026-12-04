@@ -31,11 +31,15 @@ Do not select or drop your older `joyo_store` database.
 
 ### 2. Set up this project folder
 
-Extract the ZIP to a new folder, for example:
+Clone the repository and open the folder in VS Code:
 
-`C:\Users\YourName\Downloads\joyo_family_store_new`
+```powershell
+git clone https://github.com/fernandezchazzley-del/sari-sari-store.git
+cd sari-sari-store
+code .
+```
 
-Open that folder in VS Code. Open **Terminal → New Terminal**, then run:
+Then open **Terminal → New Terminal** and run:
 
 ```powershell
 python -m venv venv
@@ -58,6 +62,12 @@ INITIAL_ADMIN_PASSWORD=ChangeMe123!
 
 If your PostgreSQL username is not `postgres`, update that part of the URL too. If the password contains URL-reserved characters, URL-encode them.
 
+Notes:
+- Start PostgreSQL and create the database in pgAdmin before running `init-db`.
+- The password and database name in `DATABASE_URL` must match your own PostgreSQL setup.
+- `.env` is read only when the app starts, so restart the app after editing it.
+- Tested with Python 3.13 and psycopg 3.3.9. Package versions are pinned in `requirements.txt`.
+
 ### 4. Create tables and initial administrator
 
 With `(venv)` active, run:
@@ -69,9 +79,9 @@ flask --app app init-db
 The command creates the tables and, if there is no `admin` account yet, creates:
 
 - Username: `admin`
-- Initial password: the value of `INITIAL_ADMIN_PASSWORD` in `.env` (default `ChangeMe123!`)
+- Password: the value of `INITIAL_ADMIN_PASSWORD` in `.env`. If it is not set, the password is `ChangeMe123!`.
 
-It will not reset an existing admin password.
+It will not reset an existing admin password. Change the password after your first login.
 
 ### 5. Run the application
 
@@ -85,6 +95,26 @@ Then open `http://127.0.0.1:5000` in your browser.
 
 For local serving using Waitress, double-click `run_windows.bat` after the virtual environment and database have been configured.
 
+## Install on macOS / Linux
+
+Create the PostgreSQL database first (for example `joyo_store_new`), then run:
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+Edit `.env` and set your own PostgreSQL password and the exact database name in `DATABASE_URL`. Then run:
+
+```bash
+flask --app app init-db
+python app.py
+```
+
+Open `http://127.0.0.1:5000`. `run_windows.bat` is Windows only.
+
 ## Important
 
 - This is a local development project. Keep it on the store computer and do not expose the development server to the public internet.
@@ -92,3 +122,13 @@ For local serving using Waitress, double-click `run_windows.bat` after the virtu
 - Back up the new database from pgAdmin 4 regularly. This app does not perform automatic cloud backups.
 - `schema.sql` is provided as a reference. Prefer `flask --app app init-db` for creating tables in the new empty database.
 - The ZIP includes code and setup instructions, not your existing store records or PostgreSQL password.
+
+## Sample data (for demos and the defense)
+
+After `flask --app app init-db`, run:
+
+    flask --app app seed
+
+This fills the database with sample products, customers, sales, payments and inventory movements.
+To wipe the store data and seed again, run `flask --app app seed --reset` (the admin account is kept).
+Sample attendant logins: `maria` and `jose`, password `Attendant123!`.
