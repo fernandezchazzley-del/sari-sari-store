@@ -138,3 +138,4 @@ Sample attendant logins: `maria` and `jose`, password `Attendant123!`.
 | Full Name | Role | GitHub Username | Responsibilities |
 |-----------|------|-----------------|------------------|
 | Charlyn Caballero | Design Documenter | critique26 | Design documentation and diagrams |
+| Justine Melody Belarma | Paper Lead | belarmajustine12 | Research paper and project documentation |
