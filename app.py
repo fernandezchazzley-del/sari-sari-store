@@ -352,7 +352,7 @@ def dashboard():
 
 
 @app.route("/products", methods=["GET", "POST"])
-@login_required
+@admin_required
 def products():
     if request.method == "POST":
         try:
@@ -385,7 +385,7 @@ def products():
 
 
 @app.post("/products/<int:product_id>/update")
-@login_required
+@admin_required
 def update_product(product_id):
     p = db.get_or_404(Product, product_id)
     try:
