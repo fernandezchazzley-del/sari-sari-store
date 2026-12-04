@@ -56,6 +56,28 @@ INITIAL_ADMIN_PASSWORD=ChangeMe123!
 
 If your PostgreSQL username is not `postgres`, update that part of the URL too. If the password contains URL-reserved characters, URL-encode them.
 
+## Install on macOS / Linux
+
+Create the PostgreSQL database first (for example `joyo_store_new`), then run:
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+Edit `.env` and set your own PostgreSQL password and the exact database name in `DATABASE_URL`. Then run:
+
+```bash
+flask --app app init-db
+python app.py
+```
+
+Open `http://127.0.0.1:5000`. `run_windows.bat` is Windows only.
+
+### 4. Create tables and initial administrator
+
 ### 4. Create tables and initial administrator
 
 With `(venv)` active, run:
@@ -67,9 +89,9 @@ flask --app app init-db
 The command creates the tables and, if there is no `admin` account yet, creates:
 
 - Username: `admin`
-- Initial password: the value of `INITIAL_ADMIN_PASSWORD` in `.env` (default `ChangeMe123!`)
+- Password: the value of `INITIAL_ADMIN_PASSWORD` in `.env`. If it is not set, the password is `ChangeMe123!`.
 
-It will not reset an existing admin password.
+It will not reset an existing admin password. Change the password after your first login.
 
 ### 5. Run the application
 
