@@ -142,3 +142,16 @@ Sample attendant logins: `maria` and `jose`, password `Attendant123!`.
 | Angelica Keith Canoy | Database Lead | angelicakeithcanoy123-ux | PostgreSQL schema, 'schema.sql', inventory and balance queries |
 | Vincent Elago | Backend Lead | virtualelago08-droid | Flask routes, sale and payment logic, authentication |
 | Ashley Fernandez | Frontend Lead | fernandezchazzley-del | Templates, dashboard, sales and customer pages |
+
+## Design decisions
+
+- Attendants may record sales, add products, update inventory, change prices and record
+  customer payments, as stated in Table 2 of the paper (Users and Their Access Permissions).
+- Section 8.1 describes the Administrator's responsibilities (maintaining product records
+  and selling prices). It does not forbid Attendants from doing so. Table 2 defines the
+  access permissions, so the system follows Table 2.
+- Only the Administrator can delete or reactivate products, manage categories, and manage
+  user accounts. These restrictions are enforced on the server with `@admin_required`.
+- Sales read the current price from the product record (BR-03) and store the price used in
+  `sale_items`, so past sales are not changed when a price is updated.
+- Known limitation: the system does not record who last changed a product's price.
