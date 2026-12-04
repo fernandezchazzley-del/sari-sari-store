@@ -2,7 +2,7 @@
 
 A fresh Flask + PostgreSQL application based on the revised Joyo Family Store requirements. This folder is independent of the older project; it does not connect to or modify the old database by default.
 ## 📄 Project Documentation
-Full Research Paper: [Click here to view](https://docs.google.com/document/d/1PL432hTPBe_X_fR_0AzrL9BAyxzszQlk8xmoili8Z6U/edit?usp=drivesdk
+Full Research Paper: https://docs.google.com/document/d/1PL432hTPBe_X_fR_0AzrL9BAyxzszQlk8xmoili8Z6U/edit?tab=t.0
 
 ## Revised credit-account design
 
@@ -133,6 +133,17 @@ This fills the database with sample products, customers, sales, payments and inv
 To wipe the store data and seed again, run `flask --app app seed --reset` (the admin account is kept).
 Sample attendant logins: `maria` and `jose`, password `Attendant123!`.
 
+
+## Project Members
+
+| Full Name | Role | GitHub Username | Responsibilities |
+|-----------|------|-----------------|------------------|
+| Charlyn Caballero | Design Documenter | @critique26 | Design documentation and diagrams |
+| Justine Melody Belarma | Paper Lead | @belarmajustine12 | Research paper and project documentation |
+| Angelica Keith Canoy | Database Lead | @angelicakeithcanoy213-ux | PostgreSQL schema, 'schema.sql', inventory and balance queries |
+| Vincent Elago | Backend Lead | @virtualelago08-droid | Flask routes, sale and payment logic, authentication |
+| Ashley Fernandez | Frontend Lead | @fernandezchazzley-del | Templates, dashboard, sales and customer pages |
+
 ## Team
 
 ### Code team
@@ -140,7 +151,7 @@ Sample attendant logins: `maria` and `jose`, password `Attendant123!`.
 |---|---|---|---|
 | Angelica Keith Canoy | Database Lead | @angelicakeithcanoy213-ux | PostgreSQL schema (`schema.sql`), `models.py`, sample data, inventory and balance queries |
 | Vincent Elago | Backend Lead | @virtualelago08-droid | Flask routes in `app.py`, sale and payment logic, authentication, business-rule checks, README, setup, repo upkeep |
-| Ashley Fernandez | Frontend Lead | @fraulein | `templates/` and `static/`: dashboard, sales and customer pages |
+| Ashley Fernandez | Frontend Lead | @fernandezchazzley-del | `templates/` and `static/`: dashboard, sales and customer pages |
 
 ### Document team
 | Full Name | Role | GitHub Username | Owns |
@@ -167,3 +178,4 @@ Sample attendant logins: `maria` and `jose`, password `Attendant123!`.
   sales or inventory history are deactivated instead of deleted, so past records stay valid.
   Otherwise the schema matches Table 5.
 - Known limitation: the system does not record who last changed a product's price.
+
