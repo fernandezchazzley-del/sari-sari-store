@@ -19,7 +19,8 @@ CREATE TABLE products (
   unitcost DECIMAL(8,2) NOT NULL CHECK (unitcost >= 0),
   unitprice DECIMAL(8,2) NOT NULL CHECK (unitprice > 0),
   stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
-  reorderlevel INTEGER NOT NULL DEFAULT 5 CHECK (reorderlevel >= 0)
+  reorderlevel INTEGER NOT NULL DEFAULT 5 CHECK (reorderlevel >= 0),
+  is_active BOOLEAN NOT NULL DEFAULT TRUE
 );
 CREATE TABLE customers (
   customerid SERIAL PRIMARY KEY,

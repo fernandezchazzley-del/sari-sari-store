@@ -49,6 +49,7 @@ class Product(db.Model):
     unitprice = db.Column(db.Numeric(8, 2), nullable=False)
     stock = db.Column(db.Integer, nullable=False, default=0)
     reorderlevel = db.Column(db.Integer, nullable=False, default=5)
+    is_active = db.Column(db.Boolean, nullable=False, default=True, server_default=db.text("TRUE"))
     __table_args__ = (
         CheckConstraint("unitcost >= 0", name="ck_products_unitcost_nonnegative"),
         CheckConstraint("unitprice > 0", name="ck_products_unitprice_positive"),
