@@ -132,3 +132,9 @@ After `flask --app app init-db`, run:
 This fills the database with sample products, customers, sales, payments and inventory movements.
 To wipe the store data and seed again, run `flask --app app seed --reset` (the admin account is kept).
 Sample attendant logins: `maria` and `jose`, password `Attendant123!`.
+
+## Project Members
+
+| Full Name | Role | GitHub Username | Responsibilities |
+|-----------|------|-----------------|------------------|
+| Charlyn Caballero | Design Documenter | critique26 | Design documentation and diagrams |
