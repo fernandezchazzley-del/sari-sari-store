@@ -139,3 +139,4 @@ Sample attendant logins: `maria` and `jose`, password `Attendant123!`.
 |-----------|------|-----------------|------------------|
 | Charlyn Caballero | Design Documenter | critique26 | Design documentation and diagrams |
 | Justine Melody Belarma | Paper Lead | belarmajustine12 | Research paper and project documentation |
+| Angelica Keith Canoy | Database Lead | angelicakeithcanoy123-ux | PostgreSQL schema, 'schema.sql', inventory and balance queries |
